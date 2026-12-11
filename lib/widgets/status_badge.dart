@@ -26,7 +26,7 @@ class StatusBadge extends StatelessWidget {
           AppColors.statusWarningText,
         ),
       LogStatus.maintenanceRequired => (
-          'Maintenance Required',
+          'Maintenance Req.',
           AppColors.statusDangerBg,
           AppColors.statusDangerText,
         ),
@@ -50,12 +50,16 @@ class StatusBadge extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text(
-            label,
-            style: TextStyle(
-              color: fg,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

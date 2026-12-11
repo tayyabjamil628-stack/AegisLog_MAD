@@ -84,17 +84,18 @@ class LogDetailScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Expanded(
-                      child: Text(
-                        'HARDWARE MAINTENANCE LOG',
-                        style: TextStyle(
-                          color: Color(0xFF94A3B8),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
+                    const Text(
+                      'HARDWARE MAINTENANCE LOG',
+                      style: TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.0,
                       ),
                     ),
                     StatusBadge(status: log.status),
@@ -115,11 +116,14 @@ class LogDetailScreen extends StatelessWidget {
                     const Icon(Icons.calendar_today_outlined,
                         size: 14, color: Color(0xFFCBD5E1)),
                     const SizedBox(width: 6),
-                    Text(
-                      '${log.dateFormatted}  |  ID: ${log.equipmentId}',
-                      style: const TextStyle(
-                        color: Color(0xFFCBD5E1),
-                        fontSize: 13,
+                    Expanded(
+                      child: Text(
+                        '${log.dateFormatted}  |  ID: ${log.equipmentId}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFFCBD5E1),
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                   ],
@@ -148,20 +152,22 @@ class LogDetailScreen extends StatelessWidget {
                             color: AppColors.accent, size: 20),
                       ),
                       const SizedBox(width: 10),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Equipment Specs',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 15),
-                          ),
-                          Text(
-                            'Device configuration',
-                            style: TextStyle(
-                                fontSize: 12, color: AppColors.textSecondary),
-                          ),
-                        ],
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Equipment Specs',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 15),
+                            ),
+                            Text(
+                              'Device configuration',
+                              style: TextStyle(
+                                  fontSize: 12, color: AppColors.textSecondary),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -214,8 +220,11 @@ class LogDetailScreen extends StatelessWidget {
                     ],
                   ),
                   const Divider(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text('Operating State',
                           style: TextStyle(
@@ -299,13 +308,16 @@ class LogDetailScreen extends StatelessWidget {
                   ],
                   const SizedBox(height: 8),
                   Container(
+                    width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    child: Wrap(
+                      spacing: 16,
+                      runSpacing: 6,
+                      alignment: WrapAlignment.spaceBetween,
                       children: [
                         Text('Baseline: ${log.baselineSpec}',
                             style: const TextStyle(

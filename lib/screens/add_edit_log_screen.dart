@@ -165,6 +165,7 @@ class _AddEditLogScreenState extends State<AddEditLogScreen> {
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
               initialValue: _selectedCategory,
+              isExpanded: true,
               decoration: const InputDecoration(
                 hintText: 'Select hardware category',
               ),
