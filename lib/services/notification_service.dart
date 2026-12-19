@@ -18,7 +18,7 @@ class NotificationService {
       const androidSettings =
           AndroidInitializationSettings('@mipmap/ic_launcher');
       const initSettings = InitializationSettings(android: androidSettings);
-      await _plugin.initialize(initSettings);
+      await _plugin.initialize(settings: initSettings);
       _initialized = true;
     } catch (_) {
       // Gracefully fail without crashing on unsupported platforms
@@ -61,17 +61,17 @@ class NotificationService {
       const details = NotificationDetails(android: androidDetails);
 
       final tzTime = tz.TZDateTime.from(scheduledTime, tz.local);
+      final targetTime = tzTime.isBefore(tz.TZDateTime.now(tz.local))
+          ? tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5))
+          : tzTime;
+
       await _plugin.zonedSchedule(
-        id,
-        title,
-        body,
-        tzTime.isBefore(tz.TZDateTime.now(tz.local))
-            ? tz.TZDateTime.now(tz.local).add(const Duration(seconds: 5))
-            : tzTime,
-        details,
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: targetTime,
+        notificationDetails: details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
       );
       return true;
     } catch (_) {
@@ -82,7 +82,7 @@ class NotificationService {
   Future<void> cancelReminder(int id) async {
     if (kIsWeb) return;
     try {
-      await _plugin.cancel(id);
+      await _plugin.cancel(id: id);
     } catch (_) {}
   }
 }
