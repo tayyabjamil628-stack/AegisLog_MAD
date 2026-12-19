@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import '../models/maintenance_log.dart';
@@ -7,6 +8,10 @@ class DatabaseService {
   DatabaseService._internal();
 
   static Database? _database;
+
+  // In-memory fallback strictly for Chrome/Web UI previews (sqflite is Android/iOS native)
+  final List<MaintenanceLog> _webLogs = [];
+  int _nextWebId = 1;
 
   Future<Database> get database async {
     if (_database != null) return _database!;
@@ -51,6 +56,11 @@ class DatabaseService {
 
   // CREATE
   Future<int> insertLog(MaintenanceLog log) async {
+    if (kIsWeb) {
+      final id = _nextWebId++;
+      _webLogs.add(log.copyWith(id: id));
+      return id;
+    }
     final db = await database;
     return await db.insert(
       'maintenance_logs',
@@ -59,8 +69,15 @@ class DatabaseService {
     );
   }
 
-  // READ ALL (Sorted newest first by default)
+  // READ ALL
   Future<List<MaintenanceLog>> getAllLogs({bool newestFirst = true}) async {
+    if (kIsWeb) {
+      final list = List<MaintenanceLog>.from(_webLogs);
+      list.sort((a, b) => newestFirst
+          ? b.createdAt.compareTo(a.createdAt)
+          : a.createdAt.compareTo(b.createdAt));
+      return list;
+    }
     final db = await database;
     final order = newestFirst ? 'DESC' : 'ASC';
     final maps = await db.query(
@@ -72,6 +89,12 @@ class DatabaseService {
 
   // UPDATE
   Future<int> updateLog(MaintenanceLog log) async {
+    if (kIsWeb) {
+      final index = _webLogs.indexWhere((e) => e.id == log.id);
+      if (index == -1) return 0;
+      _webLogs[index] = log;
+      return 1;
+    }
     final db = await database;
     return await db.update(
       'maintenance_logs',
@@ -83,6 +106,10 @@ class DatabaseService {
 
   // DELETE
   Future<int> deleteLog(int id) async {
+    if (kIsWeb) {
+      _webLogs.removeWhere((e) => e.id == id);
+      return 1;
+    }
     final db = await database;
     return await db.delete(
       'maintenance_logs',
@@ -91,8 +118,9 @@ class DatabaseService {
     );
   }
 
-  // COUNT (for Settings storage summary)
+  // COUNT
   Future<int> getLogCount() async {
+    if (kIsWeb) return _webLogs.length;
     final db = await database;
     final result =
         await db.rawQuery('SELECT COUNT(*) as count FROM maintenance_logs');
