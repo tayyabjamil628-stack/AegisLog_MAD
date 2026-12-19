@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/maintenance_log.dart';
+import '../services/database_service.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'search_filter_screen.dart';
@@ -13,13 +15,51 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
+  List<MaintenanceLog> _logs = [];
+  bool _isLoading = true;
+  bool _newestFirst = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLogs();
+  }
+
+  Future<void> _loadLogs() async {
+    setState(() => _isLoading = true);
+    final data =
+        await DatabaseService.instance.getAllLogs(newestFirst: _newestFirst);
+    if (!mounted) return;
+    setState(() {
+      _logs = data;
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _toggleSort() async {
+    _newestFirst = !_newestFirst;
+    await _loadLogs();
+  }
 
   @override
   Widget build(BuildContext context) {
     final List<Widget> screens = [
-      HomeScreen(onSearchTap: () => setState(() => _currentIndex = 1)),
-      const SearchFilterScreen(),
-      const SettingsScreen(),
+      HomeScreen(
+        logs: _logs,
+        isLoading: _isLoading,
+        newestFirst: _newestFirst,
+        onToggleSort: _toggleSort,
+        onRefresh: _loadLogs,
+        onSearchTap: () => setState(() => _currentIndex = 1),
+      ),
+      SearchFilterScreen(
+        logs: _logs,
+        onRefresh: _loadLogs,
+      ),
+      SettingsScreen(
+        logCount: _logs.length,
+        onRefresh: _loadLogs,
+      ),
     ];
 
     return Scaffold(

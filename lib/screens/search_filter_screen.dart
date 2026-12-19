@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../data/mock_logs.dart';
 import '../models/maintenance_log.dart';
 import '../theme/app_theme.dart';
 import '../widgets/log_item_card.dart';
@@ -7,21 +6,25 @@ import '../widgets/section_header.dart';
 import 'log_detail_screen.dart';
 
 class SearchFilterScreen extends StatefulWidget {
-  const SearchFilterScreen({super.key});
+  final List<MaintenanceLog> logs;
+  final Future<void> Function() onRefresh;
+
+  const SearchFilterScreen({
+    super.key,
+    required this.logs,
+    required this.onRefresh,
+  });
 
   @override
   State<SearchFilterScreen> createState() => _SearchFilterScreenState();
 }
 
 class _SearchFilterScreenState extends State<SearchFilterScreen> {
-  final TextEditingController _searchController =
-      TextEditingController(text: 'camera');
-  final Set<String> _selectedCategories = {'Sensor', 'Network'};
-  String _selectedDateRange = 'Last 30 Days';
+  final TextEditingController _searchController = TextEditingController();
+  final Set<String> _selectedCategories = {};
   String _selectedStatus = 'All';
 
   final List<String> _allCategories = ['Sensor', 'Power', 'Storage', 'Network'];
-  final List<String> _dateRanges = ['Last 7 Days', 'Last 30 Days', 'Custom'];
   final List<String> _statuses = ['All', 'Resolved', 'Pending'];
 
   @override
@@ -32,7 +35,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
 
   List<MaintenanceLog> get _matchingLogs {
     final query = _searchController.text.trim().toLowerCase();
-    return MockLogsData.logs.where((log) {
+    return widget.logs.where((log) {
       final matchesQuery = query.isEmpty ||
           log.title.toLowerCase().contains(query) ||
           log.equipmentId.toLowerCase().contains(query);
@@ -54,7 +57,6 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
     setState(() {
       _searchController.clear();
       _selectedCategories.clear();
-      _selectedDateRange = 'Last 30 Days';
       _selectedStatus = 'All';
     });
   }
@@ -65,7 +67,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
+        title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -77,14 +79,13 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                 color: AppColors.textSecondary,
               ),
             ),
-            const Text('Search & Filter'),
+            Text('Search & Filter'),
           ],
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          // Search TextField with Clear button
           TextField(
             controller: _searchController,
             onChanged: (_) => setState(() {}),
@@ -104,7 +105,6 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Category 2x2 Grid Checkboxes
           const SectionHeader(
             title: 'Category',
             subtitle: 'Select one or more',
@@ -172,30 +172,6 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
           ),
           const SizedBox(height: 18),
 
-          // Date Range Chips
-          const SectionHeader(title: 'Date Range'),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            children: _dateRanges.map((range) {
-              final selected = _selectedDateRange == range;
-              return ChoiceChip(
-                label: Text(range),
-                selected: selected,
-                onSelected: (_) => setState(() => _selectedDateRange = range),
-                selectedColor: AppColors.primary,
-                backgroundColor: AppColors.surface,
-                labelStyle: TextStyle(
-                  color: selected ? Colors.white : AppColors.textPrimary,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 18),
-
-          // Status Segmented Control
           const SectionHeader(title: 'Status'),
           const SizedBox(height: 8),
           SizedBox(
@@ -212,10 +188,9 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
           ),
           const SizedBox(height: 20),
 
-          // Matching Results Header
           SectionHeader(
             title: 'Matching Results (${results.length})',
-            subtitle: 'Stored locally on this device',
+            subtitle: 'Live SQLite records',
             trailing: TextButton(
               onPressed: _resetFilters,
               style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
@@ -230,7 +205,6 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
           ),
           const SizedBox(height: 10),
 
-          // Results or Empty State
           if (results.isEmpty)
             Container(
               padding: const EdgeInsets.all(24),
@@ -248,14 +222,7 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                     'No matching hardware logs found',
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Try clearing your search keyword or resetting category filters.',
-                    textAlign: TextAlign.center,
-                    style:
-                        TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                  ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 12),
                   OutlinedButton(
                     onPressed: _resetFilters,
                     child: const Text('Reset All Filters'),
@@ -270,13 +237,14 @@ class _SearchFilterScreenState extends State<SearchFilterScreen> {
                 child: LogItemCard(
                   log: log,
                   showCompactMeta: true,
-                  onTap: () {
-                    Navigator.push(
+                  onTap: () async {
+                    await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (_) => LogDetailScreen(log: log),
                       ),
                     );
+                    await widget.onRefresh();
                   },
                 ),
               ),

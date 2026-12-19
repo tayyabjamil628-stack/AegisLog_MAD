@@ -1,9 +1,17 @@
 import 'package:flutter/material.dart';
+import '../services/notification_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/primary_action_button.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final int logCount;
+  final Future<void> Function() onRefresh;
+
+  const SettingsScreen({
+    super.key,
+    required this.logCount,
+    required this.onRefresh,
+  });
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -12,14 +20,11 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _maintenanceAlerts = true;
   bool _cloudBackupSync = false;
-  bool _darkModePreview = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('App Settings & Utilities'),
-      ),
+      appBar: AppBar(title: const Text('App Settings & Utilities')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -38,27 +43,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 SwitchListTile(
                   value: _maintenanceAlerts,
-                  onChanged: (val) => setState(() => _maintenanceAlerts = val),
+                  onChanged: (val) async {
+                    setState(() => _maintenanceAlerts = val);
+                    if (val) {
+                      final ok =
+                          await NotificationService.instance.requestPermission();
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(ok
+                              ? 'Notification permission granted'
+                              : 'Permission denied/unavailable — in-app fallback active'),
+                        ),
+                      );
+                    }
+                  },
                   activeThumbColor: AppColors.accent,
                   title: const Text('Maintenance Alerts',
                       style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('On-device scheduled reminder notifications'),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  minVerticalPadding: 14,
-                  leading: const Icon(Icons.notifications_none),
-                  title: const Text('Reminder Advance Time',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  trailing: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('1 Hour',
-                          style: TextStyle(color: AppColors.textSecondary)),
-                      Icon(Icons.chevron_right),
-                    ],
-                  ),
-                  onTap: () {},
                 ),
               ],
             ),
@@ -66,7 +69,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 20),
 
           const Text(
-            'LOCAL DATABASE MANAGEMENT',
+            'LOCAL DATABASE (SQLITE)',
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
@@ -81,20 +84,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
+                  Row(
                     children: [
-                      Icon(Icons.storage_outlined, color: AppColors.accent),
-                      SizedBox(width: 10),
+                      const Icon(Icons.storage_outlined, color: AppColors.accent),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Local Storage Engine: Hive / SQLite',
+                            const Text('Database: aegis_log.db (SQLite)',
                                 style: TextStyle(fontWeight: FontWeight.w600)),
-                            Text('1.2 MB (4 Mock Logs Active in UI Prototype)',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary)),
+                            Text(
+                              '${widget.logCount} persisted records stored offline',
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary),
+                            ),
                           ],
                         ),
                       ),
@@ -102,17 +107,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 14),
                   PrimaryActionButton(
-                    label: 'Export Logs to JSON / CSV',
-                    icon: Icons.download_outlined,
+                    label: 'Refresh Database Stats',
+                    icon: Icons.refresh,
                     isOutlined: true,
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                              'Export preview triggered (Implemented in Assignment 3/4)'),
-                        ),
-                      );
-                    },
+                    onPressed: widget.onRefresh,
                   ),
                 ],
               ),
@@ -137,25 +135,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _cloudBackupSync,
                   onChanged: (val) => setState(() => _cloudBackupSync = val),
                   activeThumbColor: AppColors.accent,
-                  title: const Text('Cloud Backup Sync (Optional)',
+                  title: const Text('Cloud Backup Sync (Optional / Assignment 4)',
                       style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('Disabled by default (Local-first mode)'),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  value: _darkModePreview,
-                  onChanged: (val) => setState(() => _darkModePreview = val),
-                  activeThumbColor: AppColors.accent,
-                  title: const Text('Dark Mode',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: const Text('Standard light theme active'),
                 ),
                 const Divider(height: 1),
                 const ListTile(
                   leading: Icon(Icons.info_outline),
                   title: Text('About Aegis Log',
                       style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text('v1.0.0 (Offline-First Edge Maintenance Build)'),
+                  subtitle: Text('v2.0.0 (Assignment 3 SQLite Persistence Build)'),
                 ),
               ],
             ),
